@@ -1,7 +1,7 @@
 # rex-file-router
 
 Click a file link in [Rex](https://www.superlogical.com/rex) and preview it in a floating pane, then
-open it in Sublime Text or VS Code at the linked line.
+open it in your editor at the linked line.
 
 ![Clicking a main.swift:69 link in a Claude Code reply opens a floating preview pane with line 69 highlighted](screenshot.png)
 
@@ -17,8 +17,7 @@ they don't stack exactly on top of each other.
 
 | Key | Action |
 | --- | --- |
-| `s` | Open in Sublime Text at the line |
-| `v` | Open in VS Code at the line |
+| Editor keys | Open in that editor at the line (see [Editors](#editors)) |
 | `o` | Open in the default app |
 | Wheel, arrows, `j`/`k` | Scroll |
 | `Space`/`b`, PgDn/PgUp | Page down / up |
@@ -29,7 +28,6 @@ they don't stack exactly on top of each other.
 
 - macOS with Rex and the Xcode command line tools (`swiftc`)
 - [`bat`](https://github.com/sharkdp/bat) for syntax highlighting (optional; falls back to plain text)
-- Sublime Text and/or VS Code in `/Applications`
 
 ## Install
 
@@ -39,6 +37,32 @@ they don't stack exactly on top of each other.
 
 The first time you click a `rexopen:` link, Rex asks whether to open it. Choose **Always** to skip
 the prompt; this is Rex's "Links That Open Apps" setting.
+
+## Editors
+
+Without a config file, the pane offers whichever of these are installed:
+
+| Key | Editor |
+| --- | --- |
+| `s` | Sublime Text |
+| `v` | VS Code |
+| `c` | Cursor |
+| `z` | Zed |
+| `e` | `$EDITOR`, opened inside the pane (if set in Rex's environment) |
+
+To choose your own, create `~/.config/rex-file-router/editors.zsh`. It sets `editors` to a list of
+key, label, and command triples, and replaces the defaults entirely. Commands are evaluated with `$f`
+(the file), `$line` (the line, possibly empty), and `$target` (`file:line`) set:
+
+```zsh
+editors=(
+  v "VS Code" 'open -b com.microsoft.VSCode "$f"'
+  n "nvim"    'cleanup; exec nvim ${line:+"+$line"} "$f"'
+)
+```
+
+`cleanup; exec ...` runs a terminal editor in the pane itself. Avoid keys used for scrolling
+(`j k g G b q o` and Space).
 
 ## Using it with Claude Code
 

@@ -2,13 +2,29 @@
 setopt extendedglob
 # Usage: picker.sh FILE [LINE]
 f="$1"; line="$2"
-subl="/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl"
-code="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
 bat=${commands[bat]:-/opt/homebrew/bin/bat}
 [[ -x $bat ]] || bat=/usr/local/bin/bat
 target="$f${line:+:$line}"
 tilde="~"
-keys=$'\e[1m[s]\e[0m Sublime  \e[1m[v]\e[0m VS Code  \e[1m[o]\e[0m Default app  \e[1m[esc]\e[0m Close'
+
+# Each editor is a key, a label, and a command evaluated with $f, $line, and
+# $target (file:line) set. A config file replaces the detected defaults.
+typeset -a editors
+config=${XDG_CONFIG_HOME:-$HOME/.config}/rex-file-router/editors.zsh
+if [[ -r $config ]]; then
+  source "$config"
+else
+  add_app() { [[ -x $3 ]] && editors+=($1 $2 "${(q)3} ${4}") }
+  add_app s "Sublime Text" "/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl" '"$target"'
+  add_app v "VS Code" "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" '-g "$target"'
+  add_app c "Cursor" "/Applications/Cursor.app/Contents/Resources/app/bin/cursor" '-g "$target"'
+  add_app z "Zed" "/Applications/Zed.app/Contents/MacOS/cli" '"$target"'
+  [[ -n $EDITOR ]] && editors+=(e "${${(z)EDITOR}[1]:t}" 'cleanup; exec ${=EDITOR} ${line:+"+$line"} "$f"')
+fi
+
+keys=""
+for k label cmd in $editors; do keys+=$'\e[1m['"$k"$']\e[0m '"$label  "; done
+keys+=$'\e[1m[o]\e[0m Default app  \e[1m[esc]\e[0m Close'
 
 is_text=false
 [[ -f $f ]] && file --mime-encoding -b "$f" | grep -qv binary && is_text=true
@@ -58,13 +74,14 @@ draw() {
   print -rn -- "$out"
 }
 
+# Runs the editor bound to a key and exits; returns 1 if no editor has the key.
 act() {
-  case $1 in
-    s) "$subl" "$target" ;;
-    v) "$code" -g "$target" ;;
-    o) open "$f" ;;
-  esac
-  exit 0
+  local k label cmd
+  for k label cmd in $editors; do
+    [[ $k == $1 ]] && { eval "$cmd"; exit 0 }
+  done
+  [[ $1 == o ]] && { open "$f"; exit 0 }
+  return 1
 }
 
 TRAPWINCH() { load; draw }
@@ -91,8 +108,8 @@ while true; do
     if [[ $(tput cols)x$(tput lines) != ${cols}x${rows} ]]; then load; draw; fi
     continue
   fi
+  [[ $key != $'\e' ]] && act "$key"
   case $key in
-    s|v|o) act $key ;;
     q) exit 0 ;;
     j) (( top++ )) ;;
     k) (( top-- )) ;;
