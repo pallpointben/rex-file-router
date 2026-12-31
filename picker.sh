@@ -24,7 +24,7 @@ fi
 
 keys=""
 for k label cmd in $editors; do keys+=$'\e[1m['"$k"$']\e[0m '"$label  "; done
-keys+=$'\e[1m[o]\e[0m Default app  \e[1m[esc]\e[0m Close'
+keys+=$'\e[1m[o]\e[0m Default app  \e[1m[f]\e[0m Finder  \e[1m[esc]\e[0m Close'
 
 is_text=false
 [[ -f $f ]] && file --mime-encoding -b "$f" | grep -qv binary && is_text=true
@@ -81,6 +81,7 @@ act() {
     [[ $k == $1 ]] && { eval "$cmd"; exit 0 }
   done
   [[ $1 == o ]] && { open "$f"; exit 0 }
+  [[ $1 == f ]] && { open -R "$f"; exit 0 }
   return 1
 }
 

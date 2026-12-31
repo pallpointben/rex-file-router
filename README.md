@@ -19,6 +19,7 @@ they don't stack exactly on top of each other.
 | --- | --- |
 | Editor keys | Open in that editor at the line (see [Editors](#editors)) |
 | `o` | Open in the default app |
+| `f` | Reveal in Finder |
 | Wheel, arrows, `j`/`k` | Scroll |
 | `Space`/`b`, PgDn/PgUp | Page down / up |
 | `g`/`G` | Top / bottom |
